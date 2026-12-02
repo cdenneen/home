@@ -56,4 +56,7 @@
   # Ivanti
   ivr = "ivanti-reset";
   ivrh = "ivanti-reset --hard";
+
+  # LifeOS — launches Claude Code with LifeOS constitution loaded
+  lifeos = ''bun "/home/cdenneen/.claude/LIFEOS/TOOLS/lifeos.ts" -s "/home/cdenneen/.claude/LIFEOS/LIFEOS_SYSTEM_PROMPT.md"'';
 }
