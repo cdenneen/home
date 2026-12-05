@@ -40,6 +40,7 @@ let
       emit_secret HERMES_PEER_GHOST_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_ghost.path}
       emit_secret HERMES_PEER_NYX_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_nyx.path}
       emit_secret OPENAI_API_KEY ${lib.escapeShellArg config.sops.secrets.openai_api_key.path}
+      emit_secret SHARED_MEMORY_API_KEY ${lib.escapeShellArg config.sops.secrets.shared_memory_api_key.path}
       ${lib.optionalString (slackEnvPath != null) ''
         ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg slackEnvPath}
       ''}
@@ -63,6 +64,7 @@ let
     emit_secret HERMES_PEER_NYX_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_nyx.path}
     emit_secret OPENAI_API_KEY ${lib.escapeShellArg config.sops.secrets.openai_api_key.path}
     emit_secret PAPERCLIP_API_KEY ${lib.escapeShellArg config.sops.secrets.paperclip_api_key.path}
+    emit_secret SHARED_MEMORY_API_KEY ${lib.escapeShellArg config.sops.secrets.shared_memory_api_key.path}
     printf 'PAPERCLIP_API_URL=http://10.232.217.11:3100\n'
     ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg config.sops.secrets.hermes_slack_env_nyx_ops.path}
   '';
