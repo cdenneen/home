@@ -40,6 +40,7 @@ let
       emit_secret HERMES_PEER_GHOST_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_ghost.path}
       emit_secret HERMES_PEER_NYX_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_nyx.path}
       emit_secret OPENAI_API_KEY ${lib.escapeShellArg config.sops.secrets.openai_api_key.path}
+      emit_secret SHARED_MEMORY_API_KEY ${lib.escapeShellArg config.sops.secrets.shared_memory_api_key.path}
       ${lib.optionalString (slackEnvPath != null) ''
         ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg slackEnvPath}
       ''}
@@ -63,6 +64,7 @@ let
     emit_secret HERMES_PEER_NYX_KEY ${lib.escapeShellArg config.sops.secrets.hermes_mesh_api_key_nyx.path}
     emit_secret OPENAI_API_KEY ${lib.escapeShellArg config.sops.secrets.openai_api_key.path}
     emit_secret PAPERCLIP_API_KEY ${lib.escapeShellArg config.sops.secrets.paperclip_api_key.path}
+    emit_secret SHARED_MEMORY_API_KEY ${lib.escapeShellArg config.sops.secrets.shared_memory_api_key.path}
     printf 'PAPERCLIP_API_URL=http://10.232.217.11:3100\n'
     ${pkgs.coreutils}/bin/cat ${lib.escapeShellArg config.sops.secrets.hermes_slack_env_nyx_ops.path}
   '';
@@ -277,6 +279,35 @@ in
       elif [ -e "$HOME/.hermes/profiles/nyx-gitlab" ]; then
         echo "Legacy Hermes state reappeared after retirement; refusing activation" >&2
         exit 1
+      fi
+    fi
+  '';
+
+  # Sync work-skills symlinks into all non-ops Hermes profiles after each HM switch.
+  # Ops gets its skills from sync-skills.sh (cron, adopts new skills and pushes to work-skills).
+  # Other profiles (coder, reviewer, tester, architect, assistant) must mirror the same symlinks.
+  # This activation runs after writeBoundary to ensure the home dir is fully set up.
+  home.activation.syncHermesWorkSkills = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ -z "''${DRY_RUN_CMD:-}" ]; then
+      WORK_SKILLS="$HOME/work-skills/.hermes/skills"
+      if [ -d "$WORK_SKILLS" ]; then
+        for profile in coder reviewer tester architect assistant; do
+          for cat in devops software-development; do
+            SRC_DIR="$WORK_SKILLS/$cat"
+            DST_DIR="$HOME/.hermes/profiles/$profile/skills/$cat"
+            [ -d "$SRC_DIR" ] || continue
+            ${pkgs.coreutils}/bin/mkdir -p "$DST_DIR"
+            for skill_dir in "$SRC_DIR"/*/; do
+              [ -d "$skill_dir" ] || continue
+              skill_name=$(${pkgs.coreutils}/bin/basename "$skill_dir")
+              dst="$DST_DIR/$skill_name"
+              # Only add missing symlinks; never overwrite real dirs (profile-specific skills)
+              if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+                ${pkgs.coreutils}/bin/ln -s "$skill_dir" "$dst"
+              fi
+            done
+          done
+        done
       fi
     fi
   '';
