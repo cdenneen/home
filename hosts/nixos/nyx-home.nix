@@ -298,6 +298,7 @@ in
             [ -d "$SRC_DIR" ] || continue
             ${pkgs.coreutils}/bin/mkdir -p "$DST_DIR"
             for skill_dir in "$SRC_DIR"/*/; do
+              [ -d "$skill_dir" ] || continue
               skill_name=$(${pkgs.coreutils}/bin/basename "$skill_dir")
               dst="$DST_DIR/$skill_name"
               # Only add missing symlinks; never overwrite real dirs (profile-specific skills)
