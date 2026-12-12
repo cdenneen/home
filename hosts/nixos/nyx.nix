@@ -503,7 +503,8 @@ in
   services.tailscale.useRoutingFeatures = "server";
   services.tailscale.extraSetFlags = [
     "--accept-dns=false"
-    "--advertise-routes=10.208.0.0/16"
+    "--advertise-routes=10.208.0.0/16,10.232.0.0/16"
+    "--operator=cdenneen"
   ];
   services.tailscale.permitCertUid = "caddy";
 
