@@ -1,0 +1,52 @@
+name: darwin-consumers
+
+# Separate from flake-ci so a queued macOS runner cannot delay the
+# dependency auto-merge, which waits for flake-ci to complete.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: darwin-consumers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Needs a real Mac. Not a required check.
+  darwin-consumers:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: |
+            experimental-features = nix-command flakes
+            download-attempts = 8
+      - name: Configure private flake access
+        env:
+          GITLAB_AXIS_READ_TOKEN: ${{ secrets.GITLAB_AXIS_READ_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "$GITLAB_AXIS_READ_TOKEN" ] || [ -z "$GH_PAT" ]; then
+            echo "PRIVATE_FLAKE_AUTH_UNAVAILABLE: tokens are unavailable in this workflow context" >&2
+            exit 1
+          fi
+          umask 077
+          cat > "$HOME/.netrc" <<EOF
+          machine gitlab.com
+            login gitlab+deploy-token-15084811
+            password $GITLAB_AXIS_READ_TOKEN
+          EOF
+          {
+            echo "NIX_CONFIG<<EOF"
+            echo "access-tokens = github.com=$GH_PAT"
+            echo "EOF"
+          } >> "$GITHUB_ENV"
+      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: cdenneen
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+      - name: Check Darwin Eros consumers
+        run: nix build .#checks.aarch64-darwin.eros-consumer-mcp --accept-flake-config
