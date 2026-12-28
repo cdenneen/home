@@ -112,6 +112,12 @@ let
   ];
 in
 {
+  # Home Manager's modular services load lib/services from the unstable pkgs
+  # with the stable lib (missing importService). Nothing here uses home.services.
+  disabledModules = [ "services-modular/default.nix" ];
+  # The options manpage evaluates that module regardless of disabledModules.
+  manual.manpages.enable = false;
+
   home.packages =
     hmCorePackages
     ++ lib.optionals (!isGhost) hmHeavyPackages

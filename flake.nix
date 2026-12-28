@@ -171,6 +171,10 @@
               # Avoid deprecation warning from xorg.lndir alias.
               xorg = prev.xorg // prev.lib.optionalAttrs (prev ? lndir) { lndir = prev.lndir; };
 
+              # unstable dropped lemonade as unmaintained; the SSH clipboard
+              # services still use it, so take it from the stable input.
+              lemonade = inputs.nixpkgs.legacyPackages.${system}.lemonade;
+
               # patchelf-fix-executable-header-load-overlap.patch fails to apply against
               # patchelf 0.15.2 source (4 of 6 hunks fail), breaking hermes-agent build chain.
               # Remove the broken patch until nixpkgs-unstable is updated past the revert (2026-10-30).
