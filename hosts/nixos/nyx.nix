@@ -1423,14 +1423,14 @@ in
   # Gateway now binds 0.0.0.0:8642; EKS pods reach it via VPC private IP directly.
   # Tailscale serve provides HTTPS for Tailscale-only clients (ghost, Mac, etc).
   # Proxies https://nyx.tail0e55.ts.net:8643/ → http://127.0.0.1:8642
-  systemd.user.services.tailscale-serve-hermes-gateway = {
+  # System service: serve rewrites the whole config, which also holds rex's
+  # root-owned unix socket, so tailscaled rejects the write from an operator.
+  # It must not pull in the user gateway; serve only records the proxy target.
+  systemd.services.tailscale-serve-hermes-gateway = {
     description = "Expose Hermes mesh gateway over Tailscale HTTPS for Paperclip and peers";
-    after = [
-      "tailscaled.service"
-      "hermes-mesh-gateway.service"
-    ];
-    wants = [ "hermes-mesh-gateway.service" ];
-    wantedBy = [ "default.target" ];
+    after = [ "tailscaled.service" ];
+    wants = [ "tailscaled.service" ];
+    wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
