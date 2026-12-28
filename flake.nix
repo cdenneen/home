@@ -81,6 +81,8 @@
     nixpkgs-stable.follows = "nixpkgs";
     nixpkgs-mbair.url = "github:nixos/nixpkgs/nixos-25.05";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    # glab only: a full nixpkgs-unstable bump still breaks other packages (PR 696).
+    nixpkgs-glab.url = "github:nixos/nixpkgs/08188e72276848880a783b2a36619fe3766f3173";
     opencode-src = {
       url = "github:sst/opencode";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
@@ -174,6 +176,8 @@
               # unstable dropped lemonade as unmaintained; the SSH clipboard
               # services still use it, so take it from the stable input.
               lemonade = inputs.nixpkgs.legacyPackages.${system}.lemonade;
+
+              glab = inputs.nixpkgs-glab.legacyPackages.${system}.glab;
 
               # patchelf-fix-executable-header-load-overlap.patch fails to apply against
               # patchelf 0.15.2 source (4 of 6 hunks fail), breaking hermes-agent build chain.
