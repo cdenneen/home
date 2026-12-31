@@ -191,7 +191,8 @@ SET object_permission_id = 'eros-context-work-permissions',
         jsonb_set(coalesce(metadata, '{}'::jsonb), '{trust_domain}', '"work"'::jsonb, true),
         '{consumer}', '"nyx"'::jsonb, true
     )
-WHERE key_alias = 'eros-nyx-all-routing'
+-- eros-hermes-agents is the key nyx's Hermes profiles actually hold; only nyx uses it.
+WHERE key_alias IN ('eros-nyx-all-routing', 'eros-hermes-agents')
   AND EXISTS (
       SELECT 1 FROM "LiteLLM_ObjectPermissionTable"
       WHERE object_permission_id = 'eros-context-work-permissions'
