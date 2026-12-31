@@ -152,7 +152,7 @@ VALUES (
         'gitlab', 'kubernetes', 'aws', 'terraform',
         'eros-context-shared', 'eros-context-work', 'agent-handoff',
         -- AP security reads: work trust domain only, never shared or personal.
-        'ap-ssm'
+        'ap-ssm', 'ap-cve'
     ]::text[],
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, true
 )
