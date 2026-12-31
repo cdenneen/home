@@ -150,7 +150,9 @@ VALUES (
         -- namespace and is deliberately unchanged.
         'recallium', 'graphify', 'context7', 'playwright', 'web_search',
         'gitlab', 'kubernetes', 'aws', 'terraform',
-        'eros-context-shared', 'eros-context-work', 'agent-handoff'
+        'eros-context-shared', 'eros-context-work', 'agent-handoff',
+        -- AP security reads: work trust domain only, never shared or personal.
+        'ap-ssm'
     ]::text[],
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, true
 )

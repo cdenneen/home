@@ -423,6 +423,11 @@ in
       group = "root";
       mode = "0400";
     };
+    eros_ap_ssm_mcp_api_key = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+    };
     gemini_api_key = {
       owner = "root";
       group = "root";
@@ -516,6 +521,7 @@ in
         printf 'DATABASE_URL=postgresql://litellm:%s@127.0.0.1:5432/litellm\n' "$(read_secret "${config.sops.secrets.eros_litellm_db_password.path}" "LiteLLM database password")"
         printf 'OPENAI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.openai_api_key.path}" "OpenAI key")"
         printf 'GEMINI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.gemini_api_key.path}" "Gemini key")"
+        printf 'AP_SSM_MCP_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.eros_ap_ssm_mcp_api_key.path}" "AP SSM MCP read key")"
         printf 'OMNIROUTE_CLIENT_KEY=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key.path}" "OmniRoute client key")"
         printf 'OMNIROUTE_CLIENT_KEY_PERSONAL=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key_personal.path}" "OmniRoute personal client key")"
         printf 'OMNIROUTE_CLIENT_KEY_WORK=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key_work.path}" "OmniRoute work client key")"
@@ -1459,6 +1465,17 @@ in
           url: "http://nyx.tail0e55.ts.net:18101/mcp"
           transport: "http"
           description: "GitLab discovery and operations"
+          mcp_info: *eros_local_mcp_cost
+        ap_ssm:
+          server_id: "ap-ssm"
+          url: "https://platform-mcp.aws.platform.apsharedservices.com/ssm/mcp"
+          transport: "http"
+          # Read key only: the server's write tools need a separate remediation
+          # key that Eros deliberately does not hold. Work-domain keys only
+          # (pkgs/eros-context-broker/litellm-policy.sql).
+          auth_type: "api_key"
+          auth_value: os.environ/AP_SSM_MCP_API_KEY
+          description: "AP AWS security investigation: GuardDuty, CloudTrail, SSM inventory and patching, exposure, Falcon (read-only)"
           mcp_info: *eros_local_mcp_cost
         context_shared:
           server_id: "eros-context-shared"
