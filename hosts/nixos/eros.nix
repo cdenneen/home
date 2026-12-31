@@ -423,6 +423,11 @@ in
       group = "root";
       mode = "0400";
     };
+    eros_ap_cve_mcp_api_key = {
+      owner = "root";
+      group = "root";
+      mode = "0400";
+    };
     eros_ap_ssm_mcp_api_key = {
       owner = "root";
       group = "root";
@@ -521,6 +526,7 @@ in
         printf 'DATABASE_URL=postgresql://litellm:%s@127.0.0.1:5432/litellm\n' "$(read_secret "${config.sops.secrets.eros_litellm_db_password.path}" "LiteLLM database password")"
         printf 'OPENAI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.openai_api_key.path}" "OpenAI key")"
         printf 'GEMINI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.gemini_api_key.path}" "Gemini key")"
+        printf 'AP_CVE_MCP_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.eros_ap_cve_mcp_api_key.path}" "AP CVE MCP key")"
         printf 'AP_SSM_MCP_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.eros_ap_ssm_mcp_api_key.path}" "AP SSM MCP read key")"
         printf 'OMNIROUTE_CLIENT_KEY=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key.path}" "OmniRoute client key")"
         printf 'OMNIROUTE_CLIENT_KEY_PERSONAL=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key_personal.path}" "OmniRoute personal client key")"
@@ -1465,6 +1471,14 @@ in
           url: "http://nyx.tail0e55.ts.net:18101/mcp"
           transport: "http"
           description: "GitLab discovery and operations"
+          mcp_info: *eros_local_mcp_cost
+        ap_cve:
+          server_id: "ap-cve"
+          url: "https://platform-mcp.aws.platform.apsharedservices.com/cve/mcp"
+          transport: "http"
+          auth_type: "api_key"
+          auth_value: os.environ/AP_CVE_MCP_API_KEY
+          description: "CVE lookup: severity, affected packages and remediation path (MSRC and NVD)"
           mcp_info: *eros_local_mcp_cost
         ap_ssm:
           server_id: "ap-ssm"
