@@ -521,7 +521,7 @@ in
         printf 'DATABASE_URL=postgresql://litellm:%s@127.0.0.1:5432/litellm\n' "$(read_secret "${config.sops.secrets.eros_litellm_db_password.path}" "LiteLLM database password")"
         printf 'OPENAI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.openai_api_key.path}" "OpenAI key")"
         printf 'GEMINI_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.gemini_api_key.path}" "Gemini key")"
-        printf 'AP_SSM_MCP_API_KEY=%s\n' "$(read_secret_optional "${config.sops.secrets.eros_ap_ssm_mcp_api_key.path}" "AP SSM MCP read key")"
+        printf 'AP_SSM_MCP_API_KEY=%s\n' "$(read_secret "${config.sops.secrets.eros_ap_ssm_mcp_api_key.path}" "AP SSM MCP read key")"
         printf 'OMNIROUTE_CLIENT_KEY=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key.path}" "OmniRoute client key")"
         printf 'OMNIROUTE_CLIENT_KEY_PERSONAL=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key_personal.path}" "OmniRoute personal client key")"
         printf 'OMNIROUTE_CLIENT_KEY_WORK=%s\n' "$(read_secret_optional "${config.sops.secrets.omniroute_client_key_work.path}" "OmniRoute work client key")"
