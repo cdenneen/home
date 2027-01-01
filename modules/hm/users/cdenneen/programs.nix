@@ -106,6 +106,7 @@ let
 
     # Extra runtime and local bridge tools
     nodejs_24
+    bun
     yarn
     oauth2-proxy
     lemonade
