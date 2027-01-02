@@ -21,6 +21,24 @@ let
   recalliumUiBaseUrl = "http://${recalliumHost}:${toString recalliumUiPort}";
   recalliumImage = "docker.io/recalliumai/recallium:0.8.488@sha256:241bf1034df6e953f088d42b1d0a36d2689fc9cde305f506268c9cfbdbc2257a";
   terraformMcpImage = "hashicorp/terraform-mcp-server:0.4.0";
+  # Pin the native ARM64 binary; npm optional dependency resolution omitted it on nyx.
+  nyxKubernetesMcp =
+    pkgs.runCommand "mcp-k8s-go-0.6.7"
+      {
+        nativeBuildInputs = [
+          pkgs.gnutar
+          pkgs.gzip
+        ];
+        src = pkgs.fetchurl {
+          url = "https://registry.npmjs.org/@strowk/mcp-k8s-linux-arm64/-/mcp-k8s-linux-arm64-0.6.7.tgz";
+          hash = "sha256-BCN72rMxumv5N9J/hi0iu9HKnEgTCVtmr5IXUV/5WMA=";
+        };
+      }
+      ''
+        mkdir -p "$out/bin"
+        tar -xzf "$src" --strip-components=2 -C "$out/bin" package/bin/mcp-k8s-go
+        chmod 0755 "$out/bin/mcp-k8s-go"
+      '';
   graphifyPort = 18108;
   graphifySource = pkgs.fetchFromGitHub {
     owner = "Ibrohim-Bxone";
@@ -36,8 +54,7 @@ let
   ]);
   nyxMcpWarmPackages = [
     "supergateway"
-    "@zereight/mcp-gitlab"
-    "@strowk/mcp-k8s"
+    "@zereight/mcp-gitlab@3.5.4"
     "aws-mcp-readonly-lite"
     "terraform-mcp-server"
     "@upstash/context7-mcp"
@@ -50,7 +67,8 @@ let
         set -euo pipefail
 
         export GITLAB_API_URL="https://git.ap.org/api/v4"
-        export GITLAB_READ_ONLY_MODE="true"
+        unset GITLAB_READ_ONLY_MODE
+        export GITLAB_PERMISSION_MODE="readonly"
 
         token_file="$HOME/.config/opnix/gitlab_token"
         if [ -z "''${GITLAB_PERSONAL_ACCESS_TOKEN:-}" ] && [ -r "$token_file" ]; then
@@ -60,17 +78,12 @@ let
           fi
         fi
 
-        if [ -z "''${GITLAB_PERSONAL_ACCESS_TOKEN:-}" ] && command -v glab >/dev/null 2>&1; then
-          token="$(glab auth token -h git.ap.org 2>/dev/null || true)"
-          if [ -z "$token" ]; then
-            token="$(glab auth token 2>/dev/null || true)"
-          fi
-          if [ -n "$token" ]; then
-            export GITLAB_PERSONAL_ACCESS_TOKEN="$token"
-          fi
+        if [ -z "''${GITLAB_PERSONAL_ACCESS_TOKEN:-}" ]; then
+          echo "Configured internal GitLab credential unavailable" >&2
+          exit 1
         fi
 
-        exec ${pkgs.nodejs_24}/bin/npx -y @zereight/mcp-gitlab
+        exec ${pkgs.nodejs_24}/bin/npx -y @zereight/mcp-gitlab@3.5.4
       '';
     };
     kubernetes = {
@@ -78,14 +91,18 @@ let
       script = ''
         set -euo pipefail
 
+        umask 077
         kubeconfig="''${KUBECONFIG:-$HOME/.kube/config}"
-        if [ -r "$kubeconfig" ]; then
-          sanitized="''${TMPDIR:-/tmp}/nyx-mcp-kubeconfig.$$"
-          ${pkgs.gnused}/bin/sed -E 's/^([[:space:]]*-[[:space:]]+)no([[:space:]]*)$/\1"no"\2/' "$kubeconfig" > "$sanitized"
-          export KUBECONFIG="$sanitized"
+        if [ ! -r "$kubeconfig" ]; then
+          echo "Kubeconfig unavailable" >&2
+          exit 1
         fi
+        sanitized="$(${pkgs.coreutils}/bin/mktemp "$(${pkgs.coreutils}/bin/dirname -- "$kubeconfig")/.nyx-mcp-kubeconfig.XXXXXX")"
+        trap '${pkgs.coreutils}/bin/rm -f -- "$sanitized"' EXIT
+        ${pkgs.gnused}/bin/sed -E 's/^([[:space:]]*-[[:space:]]+)no([[:space:]]*)$/\1"no"\2/' "$kubeconfig" > "$sanitized"
+        export KUBECONFIG="$sanitized"
 
-        exec ${pkgs.nodejs_24}/bin/npx -y @strowk/mcp-k8s
+        ${nyxKubernetesMcp}/bin/mcp-k8s-go --readonly --mask-secrets
       '';
     };
     aws = {
